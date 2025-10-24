@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de FCM Avancé</title>
+    <style>
+        /* CSS (identique à avant, mais la classe .disclaimer n'est plus utilisée) */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 650px;
+            margin: 20px auto;
+            padding: 25px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        h1, h2, h3 {
+            color: #005a9c;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        h1 { text-align: center; }
+        
+        .lang-switcher {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+        .lang-switcher button {
+            background: none;
+            border: 1px solid #007bff;
+            color: #007bff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 5px;
+            font-size: 0.9rem;
+        }
+        .lang-switcher button.active {
+            background: #007bff;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        form { display: grid; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; }
+        input[type="number"] { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; }
+        fieldset { border: 1px solid #ccc; border-radius: 4px; padding: 15px; }
+        legend { font-weight: bold; padding: 0 10px; color: #333; font-size: 1.1rem; }
+        fieldset div { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        input[type="radio"] { transform: scale(1.1); }
+        fieldset label { font-weight: normal; margin-bottom: 0; }
+        
+        button#calculerBtn {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+            background-color: #007bff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        button#calculerBtn:hover { background-color: #0056b3; }
+
+        #resultats { margin-top: 25px; padding-top: 15px; border-top: 2px solid #e0e0e0; }
+        #fcmResultat { font-size: 1.5rem; font-weight: bold; color: #007bff; text-align: center; margin-bottom: 10px; }
+        #formuleUtilisee { display: block; text-align: center; font-size: 0.9rem; color: #555; font-style: italic; margin-bottom: 20px; }
+        #zonesListe { list-style-type: none; padding: 0; }
+        #zonesListe li { background-color: #f9f9f9; border: 1px solid #eee; padding: 12px 15px; margin-bottom: 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        #zonesListe li strong { color: #005a9c; }
+        .zone-bpm { font-weight: bold; font-size: 1.1rem; color: #333; }
+        /* La classe .disclaimer a été retirée du CSS car elle n'est plus utilisée */
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="lang-switcher">
+            <button id="lang-fr" onclick="setLanguage('fr')">Français</button>
+            <button id="lang-es" onclick="setLanguage('es')">Español</button>
+        </div>
+
+        <h1 data-key="title">Calculateur de FCM & Zones d'Entraînement</h1>
+        <p data-key="intro">Entrez votre âge et votre sexe, puis choisissez une formule pour estimer votre Fréquence Cardiaque Maximale (FCM) et découvrir vos zones cibles.</p>
+
+        <form id="fcmForm">
+            <div class="form-group">
+                <label for="age" data-key="yourAge">Votre âge :</label>
+                <input type="number" id="age" required min="10" max="110" data-placeholder-key="agePlaceholder">
+            </div>
+
+            <fieldset>
+                <legend data-key="yourSex">Votre sexe :</legend>
+                <div>
+                    <input type="radio" id="homme" name="sexe" value="homme" checked>
+                    <label for="homme" data-key="sexMale">Homme</label>
+                </div>
+                <div>
+                    <input type="radio" id="femme" name="sexe" value="femme">
+                    <label for="femme" data-key="sexFemale">Femme</label>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend data-key="chooseFormula">Choisissez la formule :</legend>
+                <div>
+                    <input type="radio" id="astrand" name="formule" value="astrand" checked>
+                    <label for="astrand" data-key="formulaAstrand">Classique (Astrand) : S'adapte au sexe</label>
+                </div>
+                <div>
+                    <input type="radio" id="tanaka" name="formule" value="tanaka">
+                    <label for="tanaka" data-key="formulaTanaka">Tanaka (Unisexe) : 208 - (0.7 * âge)</label>
+                </div>
+                <div>
+                    <input type="radio" id="gulati" name="formule" value="gulati">
+                    <label for="gulati" data-key="formulaGulati">Gulati (Femmes) : 206 - (0.88 * âge)</label>
+                </div>
+            </fieldset>
+
+            <button type="button" id="calculerBtn" onclick="calculerFCM()" data-key="calculateButton">Calculer</button>
+        </form>
+
+        <div id="resultats" style="display:none;">
+            <h2 data-key="resultsTitle">Vos Résultats</h2>
+            <div id="fcmResultat">
+                <span id="fcmResultatText" data-key="fcmEstimate">Votre FCM estimée</span>: 
+                <span id="fcmValeur"></span> bpm
+            </div>
+            <span id="formuleUtilisee"></span>
+            
+            <h3 id="zonesTitle" data-key="zonesTitle">Vos Zones d'Entraînement</h3>
+            <ul id="zonesListe">
+                </ul>
+        </div>
+        
+        </div>
+
+    <script>
+        // 1. OBJET DE TRADUCTIONS (SANS LE DISCLAIMER)
+        const translations = {
+            'fr': {
+                title: "Calculateur de FCM & Zones d'Entraînement",
+                intro: "Entrez votre âge et votre sexe, puis choisissez une formule pour estimer votre Fréquence Cardiaque Maximale (FCM) et découvrir vos zones cibles.",
+                yourAge: "Votre âge :",
+                agePlaceholder: "Ex: 30",
+                yourSex: "Votre sexe :",
+                sexMale: "Homme",
+                sexFemale: "Femme",
+                chooseFormula: "Choisissez la formule :",
+                formulaAstrand: "Classique (Astrand) : S'adapte au sexe",
+                formulaTanaka: "Tanaka (Unisexe) : 208 - (0.7 * âge)",
+                formulaGulati: "Gulati (Femmes) : 206 - (0.88 * âge)",
+                calculateButton: "Calculer",
+                resultsTitle: "Vos Résultats",
+                fcmEstimate: "Votre FCM estimée",
+                formulaUsed: "Formule utilisée :",
+                zonesTitle: "Vos Zones d'Entraînement",
+                alertAge: "Veuillez entrer un âge valide (entre 10 et 110 ans).",
+                alertGulati: "Attention : La formule de Gulati est spécifiquement validée pour les femmes. Le calcul sera tout de même effectué.",
+                formulaAstrandMale: "Classique Homme (220 - âge)",
+                formulaAstrandFemale: "Classique Femme (226 - âge)",
+                formulaTanakaDynamic: "Tanaka (208 - 0.7 * âge)",
+                formulaGulatiDynamic: "Gulati (206 - 0.88 * âge)",
+                zone1Name: "Zone 1 : Récupération",
+                zone1Desc: "Endurance fondamentale basse",
+                zone2Name: "Zone 2 : Endurance",
+                zone2Desc: "Brûlage des graisses (lipolyse)",
+                zone3Name: "Zone 3 : Résistance douce",
+                zone3Desc: "Endurance active",
+                zone4Name: "Zone 4 : Seuil",
+                zone4Desc: "Résistance dure (anaérobie)",
+                zone5Name: "Zone 5 : VMA/Max",
+                zone5Desc: "Puissance maximale"
+            },
+            'es': {
+                title: "Calculadora de FCM & Zonas de Entrenamiento",
+                intro: "Introduce tu edad y sexo, luego elige una fórmula para estimar tu Frecuencia Cardíaca Máxima (FCM) y descubrir tus zonas objetivo.",
+                yourAge: "Tu edad :",
+                agePlaceholder: "Ej: 30",
+                yourSex: "Tu sexo :",
+                sexMale: "Hombre",
+                sexFemale: "Mujer",
+                chooseFormula: "Elige la fórmula :",
+                formulaAstrand: "Clásica (Astrand): Se adapta al sexo",
+                formulaTanaka: "Tanaka (Unisex): 208 - (0.7 * edad)",
+                formulaGulati: "Gulati (Mujeres): 206 - (0.88 * edad)",
+                calculateButton: "Calcular",
+                resultsTitle: "Tus Resultados",
+                fcmEstimate: "Tu FCM estimada",
+                formulaUsed: "Fórmula utilizada:",
+                zonesTitle: "Tus Zonas de Entrenamiento",
+                alertAge: "Por favor, introduce una edad válida (entre 10 y 110 años).",
+                alertGulati: "Atención: La fórmula de Gulati está validada específicamente para mujeres. El cálculo se realizará de todos modos.",
+                formulaAstrandMale: "Clásica Hombre (220 - edad)",
+                formulaAstrandFemale: "Clásica Mujer (226 - edad)",
+                formulaTanakaDynamic: "Tanaka (208 - 0.7 * edad)",
+                formulaGulatiDynamic: "Gulati (206 - 0.88 * edad)",
+                zone1Name: "Zona 1 : Recuperación",
+                zone1Desc: "Resistencia fundamental baja",
+                zone2Name: "Zona 2 : Resistencia",
+                zone2Desc: "Quema de grasas (lipólisis)",
+                zone3Name: "Zona 3 : Resistencia suave",
+                zone3Desc: "Resistencia activa",
+                zone4Name: "Zona 4 : Umbral",
+                zone4Desc: "Resistencia dura (anaeróbica)",
+                zone5Name: "Zona 5 : VMA/Máx",
+                zone5Desc: "Potencia máxima"
+            }
+        };
+
+        // 2. LOGIQUE DE TRADUCTION (MISE À JOUR)
+        let currentLang = 'fr';
+
+        function setLanguage(lang) {
+            if (!translations[lang]) return;
+            currentLang = lang;
+            localStorage.setItem('userLanguage', lang);
+            
+            document.documentElement.lang = lang;
+
+            // Traduction des éléments statiques (la condition spéciale pour le disclaimer a été retirée)
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if (translations[lang][key]) {
+                    el.innerText = translations[lang][key];
+                }
+            });
+
+            // Traduction des placeholders
+            document.querySelectorAll('[data-placeholder-key]').forEach(el => {
+                const key = el.getAttribute('data-placeholder-key');
+                if (translations[lang][key]) {
+                    el.setAttribute('placeholder', translations[lang][key]);
+                }
+            });
+
+            document.getElementById('lang-fr').classList.toggle('active', lang === 'fr');
+            document.getElementById('lang-es').classList.toggle('active', lang === 'es');
+
+            if (document.getElementById('resultats').style.display === 'block') {
+                calculerFCM(true); 
+            }
+        }
+
+        // 3. LOGIQUE DE CALCUL (INCHANGÉE)
+        function calculerFCM(isLangSwitch = false) {
+            const lang = currentLang; 
+            
+            const ageInput = document.getElementById('age');
+            const age = parseInt(ageInput.value);
+            
+            if (!age || age < 10 || age > 110) {
+                if (!isLangSwitch) {
+                    alert(translations[lang].alertAge);
+                }
+                return;
+            }
+
+            const sexe = document.querySelector('input[name="sexe"]:checked').value;
+            const formuleChoisie = document.querySelector('input[name="formule"]:checked').value;
+
+            let fcm = 0;
+            let formuleTexte = "";
+
+            if (formuleChoisie === 'astrand') {
+                if (sexe === 'femme') {
+                    fcm = 226 - age;
+                    formuleTexte = translations[lang].formulaAstrandFemale;
+                } else {
+                    fcm = 220 - age;
+                    formuleTexte = translations[lang].formulaAstrandMale;
+                }
+            } else if (formuleChoisie === 'tanaka') {
+                fcm = 208 - (0.7 * age);
+                formuleTexte = translations[lang].formulaTanakaDynamic;
+            } else if (formuleChoisie === 'gulati') {
+                fcm = 206 - (0.88 * age);
+                formuleTexte = translations[lang].formulaGulatiDynamic;
+                if (sexe === 'homme' && !isLangSwitch) {
+                    alert(translations[lang].alertGulati);
+                }
+            }
+            
+            fcm = Math.round(fcm);
+
+            document.getElementById('fcmResultatText').innerText = translations[lang].fcmEstimate;
+            document.getElementById('fcmValeur').textContent = fcm;
+            document.getElementById('formuleUtilisee').textContent = `(${translations[lang].formulaUsed} ${formuleTexte})`;
+
+            const zones = [
+                { nom: translations[lang].zone1Name, min: 0.50, max: 0.60, desc: translations[lang].zone1Desc },
+                { nom: translations[lang].zone2Name, min: 0.60, max: 0.70, desc: translations[lang].zone2Desc },
+                { nom: translations[lang].zone3Name, min: 0.70, max: 0.80, desc: translations[lang].zone3Desc },
+                { nom: translations[lang].zone4Name, min: 0.80, max: 0.90, desc: translations[lang].zone4Desc },
+                { nom: translations[lang].zone5Name, min: 0.90, max: 1.00, desc: translations[lang].zone5Desc }
+            ];
+
+            const zonesListe = document.getElementById('zonesListe');
+            document.getElementById('zonesTitle').innerText = translations[lang].zonesTitle;
+            zonesListe.innerHTML = ''; 
+
+            zones.forEach(zone => {
+                const minBPM = Math.round(fcm * zone.min);
+                const maxBPM = Math.round(fcm * zone.max);
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div>
+                        <strong>${zone.nom} (${zone.min * 100}% - ${zone.max * 100}%)</strong><br>
+                        <small>${zone.desc}</small>
+                    </div>
+                    <span class="zone-bpm">${minBPM} - ${maxBPM} bpm</span>
+                `;
+                zonesListe.appendChild(li);
+            });
+
+            document.getElementById('resultats').style.display = 'block';
+        }
+
+        // 4. AU CHARGEMENT DE LA PAGE
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('userLanguage') || 'fr';
+            setLanguage(savedLang);
+        });
+    </script>
+
+</body>
+</html>
